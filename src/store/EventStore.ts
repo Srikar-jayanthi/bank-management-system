@@ -65,10 +65,10 @@ export class EventStore {
         }
     }
 
-    async load(aggregateId: string): Promise<Event[]> {
+    async load(aggregateId: string, fromVersion: number = 0): Promise<Event[]> {
         const result = await pool.query(
-            'SELECT * FROM events WHERE aggregate_id = $1 ORDER BY event_number ASC',
-            [aggregateId]
+            'SELECT * FROM events WHERE aggregate_id = $1 AND event_number > $2 ORDER BY event_number ASC',
+            [aggregateId, fromVersion]
         );
 
         return result.rows.map(row => ({

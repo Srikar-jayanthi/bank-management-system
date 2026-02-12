@@ -39,6 +39,24 @@ export class BankAccount extends AggregateRoot {
         }
     }
 
+    toJSON(): any {
+        return {
+            balance: this.balance,
+            status: this.status,
+            processedTransactions: Array.from(this.processedTransactions)
+        };
+    }
+
+    loadSnapshot(data: any): void {
+        this.balance = data.balance;
+        this.status = data.status;
+        if (data.processedTransactions && Array.isArray(data.processedTransactions)) {
+            this.processedTransactions = new Set(data.processedTransactions);
+        } else {
+            this.processedTransactions = new Set();
+        }
+    }
+
     // Business logic methods
     create(ownerName: string, initialBalance: number, currency: string) {
         if (this.status !== 'NOT_CREATED') {

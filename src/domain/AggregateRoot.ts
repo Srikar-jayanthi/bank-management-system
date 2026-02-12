@@ -16,7 +16,14 @@ export abstract class AggregateRoot {
         return this.version;
     }
 
+    // Allow setting version when loading from snapshot
+    set Version(v: number) {
+        this.version = v;
+    }
+
     abstract apply(event: Event): void;
+    abstract toJSON(): any;
+    abstract loadSnapshot(data: any): void;
 
     replay(events: Event[]) {
         events.forEach(event => {
