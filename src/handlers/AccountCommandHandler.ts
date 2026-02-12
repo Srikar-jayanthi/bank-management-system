@@ -1,12 +1,15 @@
 import { EventStore } from '../store/EventStore';
 import { BankAccount } from '../domain/BankAccount';
 import { EventType } from '../events/types';
+import { Projector } from '../projections/Projector';
 
 export class AccountCommandHandler {
     private eventStore: EventStore;
+    private projector: Projector;
 
     constructor() {
         this.eventStore = new EventStore();
+        this.projector = new Projector();
     }
 
     async handleCreateAccount(data: { accountId: string; ownerName: string; initialBalance: number; currency: string }) {
@@ -16,13 +19,15 @@ export class AccountCommandHandler {
 
         const newEvent = aggregate.create(data.ownerName, data.initialBalance, data.currency);
 
-        await this.eventStore.save(
+        const storedEvent = await this.eventStore.save(
             data.accountId,
             'BankAccount',
             newEvent.type as EventType,
             newEvent.data,
             aggregate.Version
         );
+
+        await this.projector.handle(storedEvent);
     }
 
     async handleDeposit(accountId: string, data: { amount: number; description: string; transactionId: string }) {
@@ -39,13 +44,14 @@ export class AccountCommandHandler {
         const newEvent = aggregate.deposit(data.amount, data.description, data.transactionId);
 
         if (newEvent) { // If null, means idempotent (already processed)
-            await this.eventStore.save(
+            const storedEvent = await this.eventStore.save(
                 accountId,
                 'BankAccount',
                 newEvent.type as EventType,
                 newEvent.data,
                 aggregate.Version
             );
+            await this.projector.handle(storedEvent);
         }
     }
 
@@ -57,13 +63,14 @@ export class AccountCommandHandler {
         const newEvent = aggregate.withdraw(data.amount, data.description, data.transactionId);
 
         if (newEvent) {
-            await this.eventStore.save(
+            const storedEvent = await this.eventStore.save(
                 accountId,
                 'BankAccount',
                 newEvent.type as EventType,
                 newEvent.data,
                 aggregate.Version
             );
+            await this.projector.handle(storedEvent);
         }
     }
 
@@ -74,12 +81,13 @@ export class AccountCommandHandler {
 
         const newEvent = aggregate.close(data.reason);
 
-        await this.eventStore.save(
+        const storedEvent = await this.eventStore.save(
             accountId,
             'BankAccount',
             newEvent.type as EventType,
             newEvent.data,
             aggregate.Version
         );
+        await this.projector.handle(storedEvent);
     }
 }
