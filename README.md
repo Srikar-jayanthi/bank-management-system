@@ -144,9 +144,26 @@ To prevent performance degradation when loading aggregates with thousands of eve
 
 ## 🧪 Testing
 
-To run the automated verification script (if provided) or manual tests:
-1. Ensure services are running.
-2. Use the provided `submission.json` data for consistent testing.
+### Automated Verification
+An automated verification script `verify.js` is included to test all system requirements, including:
+- API connectivity and status codes
+- Data persistence in `events` table
+- Snapshot triggers (after 50 events)
+- Projections accuracy (summaries, history, pagination)
+- Time-travel queries
+- Rebuild functionality
+
+**To run the verification:**
+1. Ensure the application is running: `docker-compose up --build`
+2. Install local dependencies for the script:
+   ```bash
+   npm install
+   ```
+3. Run the script:
+   ```bash
+   node verify.js
+   ```
+
 
 ## 🤝 Troubleshooting
 
