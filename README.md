@@ -1,31 +1,158 @@
 # Bank Account Management System
 
-A Bank Account Management System built with Node.js, TypeScript, Event Sourcing, and CQRS.
+A production-grade Bank Account Management System built with **Node.js**, **TypeScript**, and **PostgreSQL**, implementing **Event Sourcing** and **CQRS** (Command Query Responsibility Segregation) architectural patterns.
 
-## Prerequisites
+This project demonstrates advanced backend concepts including immutable event logs, read/write model separation, and performance optimization via snapshotting.
 
-- Docker and Docker Compose
-- Node.js (for local development)
+## 🚀 Features
 
-## Setup
+- **Event Sourcing**: All state changes are persisted as a sequence of immutable events (`AccountCreated`, `MoneyDeposited`, `MoneyWithdrawn`, `AccountClosed`).
+- **CQRS Architecture**: 
+  - **Write Model**: Command handlers validate business rules and append events.
+  - **Read Model**: Projections update optimized tables (`account_summaries`, `transaction_history`) for fast querying.
+- **Snapshotting**: Automatic snapshots created every 50 events to optimize aggregate reconstruction.
+- **Concurrency Control**: Optimistic concurrency using version numbers.
+- **Containerization**: Fully Dockerized application and database services.
 
-1. Clone the repository.
-2. Copy `.env.example` to `.env`:
+## 🛠️ Tech Stack
+
+- **Language**: TypeScript / Node.js
+- **Database**: PostgreSQL (v15-alpine)
+- **Containerization**: Docker & Docker Compose
+- **Libraries**: `pg` (PostgreSQL client), `express` (Web framework), `uuid`
+
+## 📋 Prerequisites
+
+- [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/) installed.
+- (Optional) Node.js v18+ for local development.
+
+## 🏁 Getting Started
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd bank-management-sys
+   ```
+
+2. **Configure Environment**
+   Copy the example environment file:
    ```bash
    cp .env.example .env
    ```
-3. Start the services:
+   *Note: Default values in `.env.example` are configured for Docker.*
+
+3. **Start the Application**
+   Build and start the services using Docker Compose:
    ```bash
    docker-compose up --build
    ```
+   - The API will be available at `http://localhost:8080`.
+   - The PostgreSQL database will be initialized with the required schema on first run.
 
-## Development
+4. **Verify Installation**
+   Check if the system is running:
+   ```bash
+   curl http://localhost:8080/health
+   # Output: OK
+   ```
 
-- The application runs on port `8080` (default).
-- The database is PostgreSQL.
+## 📖 API Reference
 
-## Architecture
+### Command Endpoints (Write Side)
 
-This project uses Event Sourcing and CQRS.
-- **Events**: `AccountCreated`, `MoneyDeposited`, `MoneyWithdrawn`, `AccountClosed`.
-- **Projections**: `account_summaries`, `transaction_history`.
+**1. Create Account**
+- **POST** `/api/accounts`
+- **Body**:
+  ```json
+  {
+    "accountId": "acc-123",
+    "ownerName": "John Doe",
+    "initialBalance": 1000,
+    "currency": "USD"
+  }
+  ```
+
+**2. Deposit Money**
+- **POST** `/api/accounts/{id}/deposit`
+- **Body**:
+  ```json
+  {
+    "amount": 500,
+    "description": "Salary",
+    "transactionId": "txn-001"
+  }
+  ```
+
+**3. Withdraw Money**
+- **POST** `/api/accounts/{id}/withdraw`
+- **Body**:
+  ```json
+  {
+    "amount": 200,
+    "description": "Rent",
+    "transactionId": "txn-002"
+  }
+  ```
+
+**4. Close Account**
+- **POST** `/api/accounts/{id}/close`
+- **Body**:
+  ```json
+  {
+    "reason": "Moving banks"
+  }
+  ```
+
+### Query Endpoints (Read Side)
+
+**1. Get Account Details**
+- **GET** `/api/accounts/{id}`
+- **Response**: Returns current balance and status from the read model.
+
+**2. Get Transactions**
+- **GET** `/api/accounts/{id}/transactions?page=1&pageSize=10`
+- **Response**: Paginated list of transactions.
+
+**3. Get Event Stream**
+- **GET** `/api/accounts/{id}/events`
+- **Response**: Full history of events for the account.
+
+**4. Time-Travel Balance**
+- **GET** `/api/accounts/{id}/balance-at/{timestamp}`
+- **Response**: Reconstructed balance at a specific point in time.
+
+### System & Maintenance
+
+- **POST** `/api/projections/rebuild`: Rebuilds read models from the event store.
+- **GET** `/api/projections/status`: Checks the status and lag of projections.
+
+## 🏗️ Architecture Details
+
+### Event Store Schema (`events` table)
+Stores the source of truth. Columns: `event_id`, `aggregate_id`, `event_type`, `event_data`, `event_number`, `timestamp`.
+
+### Read Models
+- **`account_summaries`**: Optimized for `GET /api/accounts/{id}`.
+- **`transaction_history`**: Optimized for `GET /api/accounts/{id}/transactions`.
+
+### Snapshotting Strategy
+To prevent performance degradation when loading aggregates with thousands of events, the system:
+1. Checks for the latest snapshot in the `snapshots` table.
+2. Loads the snapshot (if available).
+3. Replays only the events that occurred *after* the snapshot.
+4. Creates a new snapshot every **50 events**.
+
+## 🧪 Testing
+
+To run the automated verification script (if provided) or manual tests:
+1. Ensure services are running.
+2. Use the provided `submission.json` data for consistent testing.
+
+## 🤝 Troubleshooting
+
+- **Database Connection Error**: Ensure the `db` service is healthy (`docker-compose ps`).
+- **`exec format error`**: This project uses `postgres:15-alpine` to ensure compatibility across different architectures (AMD64/ARM64).
+
+## License
+
+ISC

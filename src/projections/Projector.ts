@@ -35,7 +35,7 @@ export class Projector {
                     await client.query(
                         `UPDATE account_summaries 
              SET balance = balance + $1, version = $2 
-             WHERE account_id = $3`,
+             WHERE account_id = $3 AND version < $2`,
                         [event.data.amount, event.eventNumber, event.aggregateId]
                     );
 
@@ -58,7 +58,7 @@ export class Projector {
                     await client.query(
                         `UPDATE account_summaries 
              SET balance = balance - $1, version = $2 
-             WHERE account_id = $3`,
+             WHERE account_id = $3 AND version < $2`,
                         [event.data.amount, event.eventNumber, event.aggregateId]
                     );
 
@@ -81,7 +81,7 @@ export class Projector {
                     await client.query(
                         `UPDATE account_summaries 
              SET status = 'CLOSED', version = $1 
-             WHERE account_id = $2`,
+             WHERE account_id = $2 AND version < $1`,
                         [event.eventNumber, event.aggregateId]
                     );
                     break;
