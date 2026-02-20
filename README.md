@@ -30,7 +30,7 @@ This project demonstrates advanced backend concepts including immutable event lo
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/Srikar-jayanthi/bank-management-system.git
    cd bank-management-sys
    ```
 
